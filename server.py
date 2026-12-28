@@ -13,11 +13,12 @@ class Handler(SimpleHTTPRequestHandler):
             "img-src 'self'; "
             "connect-src 'self' data:; "
             "worker-src 'self'; "
-            "font-src 'self'; "
+            "font-src 'none'; "
             "object-src 'none'; "
             "base-uri 'none'; "
-            "form-action 'self'; "
-            "frame-ancestors 'none'"
+            "form-action 'none'; "
+            "frame-ancestors 'none'; "
+            "media-src 'none'"
         )
         super().end_headers()
 
