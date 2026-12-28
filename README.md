@@ -18,6 +18,8 @@ Ephemeral container to extract bundles PaddleOCR:
 podman create --name paddleocr-expor localhost/paddleocr-build:latest
 ```
 
+Copy over the dist folder with the bundled PaddleOCR, including models and wasm.
+
 ```
 podman cp paddleocr-expor:/dist ./dist
 ```
@@ -30,7 +32,7 @@ podman image rm localhost/paddleocr-build:latest
 podman image prune
 ```
 
-Serve:
+Serve (no external dependencies):
 
 ```
 python3 server.py
