@@ -1,0 +1,34 @@
+FROM docker.io/library/node:lts-bookworm-slim AS build
+
+USER root
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+RUN chown node:node /app
+
+USER node
+
+# Copy project into the isolated build environment.
+COPY --chown=node:node . .
+
+# Install PaddleOCR and project dependencies.
+RUN npm install --no-fund @paddleocr/paddleocr-js
+
+# Download OCR models.
+RUN mkdir -p public/models \
+    && curl --fail --show-error --output-dir ./public/models -O https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar \
+    && curl --fail --show-error --output-dir ./public/models -O https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar
+
+# Copy ONNX Runtime WASM files.
+RUN mkdir -p src/ort \
+    && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs src/ort/ \
+    && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm src/ort/
+
+# Bundle
+RUN npm run build
+
+
+# Absolutely nothing except dist gets exported.
+FROM scratch AS export
+COPY --from=build /app/dist /dist
