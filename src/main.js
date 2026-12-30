@@ -81,8 +81,8 @@ async function initializeOCR() {
             textRecognitionModelName: CONFIG.textRecognitionModelName,
             textRecognitionModelAsset: { url: CONFIG.textRecognitionModelUrl },
             ortOptions: {
-                backend: "wasm", // TODO: test webgpu on chrome
-                numThreads: 0, // TODO: set to default of auto-select '0'  (with 1 worker, it works in chrome.)
+                backend: "webgpu",
+                numThreads: 0, // note: on backend wasm in chome (not of firefox) with anything numThreads != 1 it did hang on MOP thesis page 11.
                 // Hard-linked for auto-bundling, but this does not allow padde to auto-select the correct wasm
                 //  $ cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm} src/ort/
                 //  import ortMjs from "./ort/ort-wasm-simd-threaded.mjs?url";
