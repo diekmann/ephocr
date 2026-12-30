@@ -4,225 +4,124 @@ import * as mupdf from "mupdf";
 import ortMjs from "./ort/ort-wasm-simd-threaded.mjs?url";
 import ortWasm from "./ort/ort-wasm-simd-threaded.wasm?url";
 
+
 console.log("check wasm multithreading all ready", "WASM:", typeof WebAssembly !== "undefined", "| SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined", "| crossOriginIsolated:", crossOriginIsolated, "| Atomics:", typeof Atomics !== "undefined", "| Hardware threads:", navigator.hardwareConcurrency);
 console.log("mupdf ready:", Object.keys(mupdf))
 
-/**
- * Application configuration.
- */
 const CONFIG = Object.freeze({
-    renderScale: 2, // TODO: pixel instead of DPI?
+    renderScale: 2, // TODO: pix instead of DPI
     confidenceThreshold: 0.80,
-
     textDetectionModelName: "PP-OCRv6_small_det",
     textRecognitionModelName: "PP-OCRv6_small_rec",
-
-    textDetectionModelUrl:
-        "/models/PP-OCRv6_small_det_onnx_infer.tar",
-
-    textRecognitionModelUrl:
-        "/models/PP-OCRv6_small_rec_onnx_infer.tar"
+    textDetectionModelUrl: "/models/PP-OCRv6_small_det_onnx_infer.tar",
+    textRecognitionModelUrl: "/models/PP-OCRv6_small_rec_onnx_infer.tar"
 });
 
-/**
- * DOM elements.
- */
 const pdfInput = document.getElementById("pdfInput");
 const runButton = document.getElementById("runOCR");
-
 const progress = document.getElementById("progress");
 const progressText = document.getElementById("progressText");
-
 const output = document.getElementById("output");
 const warnings = document.getElementById("warnings");
 
-/**
- * OCR instance.
- *
- * @type {Awaited<ReturnType<typeof PaddleOCR.create>> | null}
- */
+/** @type {Awaited<ReturnType<typeof PaddleOCR.create>> | null} */
 let ocr = null;
 
-
-/**
- * Update application status.
- *
- * @param {string} message
- */
 function setStatus(message) {
     progressText.textContent = message;
 }
 
-
-/**
- * Replace extracted text.
- *
- * @param {string} text
- */
-function setOutput(text) {
-    output.textContent = text;
-}
-
-
-/**
- * Append extracted text.
- *
- * @param {string} text
- */
 function appendOutput(text) {
-    output.textContent += text;
+    output.append(document.createTextNode(text));
 }
 
-
-/**
- * Clear warning list.
- */
 function clearWarnings() {
     warnings.replaceChildren();
 }
 
-
-/**
- * Add a warning for low-confidence OCR text.
- *
- * @param {string} filename
- * @param {number} pageNumber
- * @param {string} text
- * @param {number} confidence
- */
 function addWarning(filename, pageNumber, text, confidence) {
+    let group = warnings.querySelector(`[data-page="${pageNumber}"]`);
+
+    if (!group) {
+        group = document.createElement("details");
+        group.dataset.page = pageNumber;
+
+        const summary = document.createElement("summary");
+        summary.textContent = `Page ${pageNumber} (0 warnings)`;
+
+        const list = document.createElement("ul");
+
+        group.append(summary, list);
+        warnings.append(group);
+    }
+
+    const summary = group.querySelector("summary");
+    const list = group.querySelector("ul");
+
     const item = document.createElement("li");
-
     const heading = document.createElement("strong");
-
-    heading.textContent =
-        `${filename} — Page ${pageNumber}`;
-
-    const details = document.createElement("p");
-
-    details.textContent =
-        `Confidence: ${(confidence * 100).toFixed(1)}%`;
-
     const fragment = document.createElement("p");
 
+    heading.textContent = `${filename} — ${(confidence * 100).toFixed(1)}%`;
     fragment.textContent = text;
 
-    item.append(
-        heading,
-        details,
-        fragment
-    );
+    item.append(heading, fragment);
+    list.append(item);
 
-    warnings.append(item);
+    summary.textContent = `Page ${pageNumber} (${list.children.length} warnings)`;
 }
 
-
-/**
- * Initialize PaddleOCR.
- *
- * @returns {Promise<void>}
- */
 async function initializeOCR() {
     setStatus("Initializing PaddleOCR...");
-
     runButton.disabled = true;
 
     try {
         ocr = await PaddleOCR.create({
             lang: "en",
-
-            textDetectionModelName:
-                CONFIG.textDetectionModelName,
-
-            textDetectionModelAsset: {
-                url: CONFIG.textDetectionModelUrl
-            },
-
-            textRecognitionModelName:
-                CONFIG.textRecognitionModelName,
-
-            textRecognitionModelAsset: {
-                url: CONFIG.textRecognitionModelUrl
-            },
-
+            worker: true,
+            textDetectionModelName: CONFIG.textDetectionModelName,
+            textDetectionModelAsset: { url: CONFIG.textDetectionModelUrl },
+            textRecognitionModelName: CONFIG.textRecognitionModelName,
+            textRecognitionModelAsset: { url: CONFIG.textRecognitionModelUrl },
             ortOptions: {
                 backend: "wasm",
-
+                numThreads: 0,
                 wasmPaths: {
-                    mjs: new URL(
-                        ortMjs,
-                        window.location.href
-                    ).href,
-
-                    wasm: new URL(
-                        ortWasm,
-                        window.location.href
-                    ).href
+                    mjs: new URL(ortMjs, window.location.href).href,
+                    wasm: new URL(ortWasm, window.location.href).href
                 }
             }
         });
 
-        runButton.disabled = false;
-
+        runButton.disabled = !pdfInput.files.length;
         setStatus("Ready. Select a PDF document.");
 
     } catch (error) {
         console.error("PaddleOCR initialization failed:", error);
-
-        setStatus(
-            `PaddleOCR initialization failed: ${error.message}`
-        );
+        setStatus(`PaddleOCR initialization failed: ${error.message}`);
     }
 }
 
-
 /**
- * Render one PDF page to a PNG Blob.
- *
+ * Render one PDF page to PNG.
  * @param {import("mupdf").PDFPage} page
  * @returns {Blob}
  */
 function renderPage(page) {
-    const matrix = mupdf.Matrix.scale(
-        CONFIG.renderScale,
-        CONFIG.renderScale
-    );
-
-    const pixmap = page.toPixmap(
-        matrix,
-        mupdf.ColorSpace.DeviceRGB,
-        false,
-        true
-    );
+    const matrix = mupdf.Matrix.scale(CONFIG.renderScale, CONFIG.renderScale);
+    const pixmap = page.toPixmap(matrix, mupdf.ColorSpace.DeviceRGB, false, true);
 
     try {
-        const pngData = pixmap.asPNG();
-
-        return new Blob(
-            [pngData],
-            { type: "image/png" }
-        );
-
+        return new Blob([pixmap.asPNG()], { type: "image/png" });
     } finally {
         pixmap.destroy();
     }
 }
 
-
-/**
- * Process a single PDF page using PaddleOCR.
- *
- * @param {Blob} image
- * @param {number} pageNumber
- * @param {string} filename
- * @returns {Promise<void>}
- */
 async function processPage(image, pageNumber, filename) {
     const [result] = await ocr.predict(image);
 
-    appendOutput(
-        `\n\n========== PAGE ${pageNumber} ==========\n\n`
-    );
+    appendOutput(`\n\n========== PAGE ${pageNumber} ==========\n\n`);
 
     if (!result.items.length) {
         appendOutput("[No text detected on this page]\n");
@@ -230,44 +129,24 @@ async function processPage(image, pageNumber, filename) {
     }
 
     for (const item of result.items) {
-        const text = item.text;
-        const confidence = item.score;
+        appendOutput(`${item.text}\n`);
 
-        appendOutput(`${text}\n`);
-
-        if (confidence < CONFIG.confidenceThreshold) {
-            addWarning(
-                filename,
-                pageNumber,
-                text,
-                confidence
-            );
+        if (item.score < CONFIG.confidenceThreshold) {
+            addWarning(filename, pageNumber, item.text, item.score);
         }
     }
 }
 
-
-/**
- * Process an entire PDF document.
- *
- * Pages are processed sequentially to avoid
- * unnecessarily high memory consumption.
- *
- * @param {File} file
- * @returns {Promise<void>}
- */
 async function processPDF(file) {
-    if (!ocr) {
-        throw new Error("PaddleOCR is not initialized.");
-    }
+    if (!ocr) throw new Error("PaddleOCR is not initialized.");
 
-    let document = null;
+    let pdfDocument = null;
 
     runButton.disabled = true;
     pdfInput.disabled = true;
 
     try {
-        setOutput("");
+        output.replaceChildren();
         clearWarnings();
 
         progress.value = 0;
@@ -275,126 +154,72 @@ async function processPDF(file) {
 
         setStatus("Loading PDF...");
 
-        const pdfData = new Uint8Array(
-            await file.arrayBuffer()
-        );
+        const pdfData = new Uint8Array(await file.arrayBuffer());
 
-        document = mupdf.Document.openDocument(
-            pdfData,
-            "application/pdf"
-        );
+        pdfDocument = mupdf.Document.openDocument(pdfData, "application/pdf");
 
-        const pageCount = document.countPages();
+        const pageCount = pdfDocument.countPages();
 
-        if (pageCount < 1) {
-            throw new Error("The PDF contains no pages.");
-        }
+        if (pageCount < 1) throw new Error("The PDF contains no pages.");
 
         progress.max = pageCount;
+        setStatus(`Starting OCR: ${pageCount} pages`);
 
-        setStatus(
-            `Starting OCR: ${pageCount} pages`
-        );
-
-        // Process pages sequentially.
         for (let index = 0; index < pageCount; index++) {
             const pageNumber = index + 1;
-
-            setStatus(
-                `Processing page ${pageNumber} of ${pageCount}...`
-            );
-
             let page = null;
 
+            setStatus(`Processing page ${pageNumber} of ${pageCount}...`);
+
             try {
-                page = document.loadPage(index);
-
-                // Render PDF page to PNG.
+                page = pdfDocument.loadPage(index);
                 const image = renderPage(page);
-
-                // Run OCR on rendered image.
-                await processPage(
-                    image,
-                    pageNumber,
-                    file.name
-                );
-
+                await processPage(image, pageNumber, file.name);
             } finally {
                 page?.destroy();
             }
 
-            // Update progress after each completed page.
             progress.value = pageNumber;
-
-            setStatus(
-                `Processed ${pageNumber} of ${pageCount} pages`
-            );
+            setStatus(`Processed ${pageNumber} of ${pageCount} pages`);
         }
 
-        if (warnings.children.length === 0) {
-            const item = document.createElement("li");
-
-            item.textContent = "No low-confidence text detected.";
-
-            warnings.append(item);
+        if (!warnings.children.length) {
+            warnings.textContent = "No low-confidence text detected.";
         }
 
-        setStatus(
-            `Completed! Processed ${pageCount} pages.`
-        );
+        setStatus(`Completed! Processed ${pageCount} pages.`);
 
     } catch (error) {
         console.error("PDF OCR failed:", error);
-
-        setStatus(
-            `OCR failed: ${error.message}`
-        );
-
-        appendOutput(
-            `\n\nERROR: ${error.message}`
-        );
+        setStatus(`OCR failed: ${error.message}`);
+        appendOutput(`\n\nERROR: ${error.message}`);
 
     } finally {
-        document?.destroy();
-
-        runButton.disabled = !ocr;
+        pdfDocument?.destroy();
+        runButton.disabled = !ocr || !pdfInput.files.length;
         pdfInput.disabled = false;
     }
 }
 
-
-/**
- * Handle PDF selection.
- */
 pdfInput.addEventListener("change", () => {
     const file = pdfInput.files[0];
 
+    runButton.disabled = !ocr || !file;
+
     if (!file) {
+        setStatus("Select a PDF document.");
         return;
     }
 
-    if (
-        file.type !== "application/pdf" &&
-        !file.name.toLowerCase().endsWith(".pdf")
-    ) {
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
         setStatus("Please select a valid PDF document.");
         runButton.disabled = true;
         return;
     }
 
-    if (ocr) {
-        runButton.disabled = false;
-
-        setStatus(
-            `Ready to process: ${file.name}`
-        );
-    }
+    if (ocr) setStatus(`Ready to process: ${file.name}`);
 });
 
-
-/**
- * Start OCR.
- */
 runButton.addEventListener("click", async () => {
     const file = pdfInput.files[0];
 
@@ -406,8 +231,4 @@ runButton.addEventListener("click", async () => {
     await processPDF(file);
 });
 
-
-/**
- * Application initialization.
- */
 initializeOCR();

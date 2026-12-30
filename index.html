@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <link rel="stylesheet" href="/src/style.css">
     <title>PDF OCR</title>
+    <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
     <main>
@@ -13,56 +13,31 @@
 
         <section aria-labelledby="uploadHeading">
             <h2 id="uploadHeading">Upload PDF</h2>
-
-            <input
-                type="file"
-                id="pdfInput"
-                accept="application/pdf,.pdf"
-                aria-label="Select PDF document"
-            >
-
-            <button id="runOCR" type="button" disabled>
-                Run OCR
-            </button>
+            <input type="file" id="pdfInput" accept="application/pdf,.pdf" aria-label="Select PDF document">
+            <button id="runOCR" type="button" disabled>Run OCR</button>
         </section>
 
         <section aria-labelledby="progressHeading">
             <h2 id="progressHeading">Progress</h2>
-
-            <progress
-                id="progress"
-                value="0"
-                max="1"
-            ></progress>
-
-            <p id="progressText" role="status" aria-live="polite">
-                Initializing OCR...
-            </p>
+            <progress id="progress" value="0" max="1"></progress>
+            <p id="progressText" role="status" aria-live="polite">Initializing OCR...</p>
         </section>
 
-        <section aria-labelledby="outputHeading">
-            <h2 id="outputHeading">Extracted Text</h2>
+        <section class="results">
+            <article aria-labelledby="outputHeading">
+                <h2 id="outputHeading">Extracted Text</h2>
+                <pre id="output" tabindex="0" aria-label="Extracted OCR text">No document processed yet.</pre>
+            </article>
 
-            <pre
-                id="output"
-                tabindex="0"
-                aria-label="Extracted OCR text"
-            >No document processed yet.</pre>
-        </section>
-
-        <section aria-labelledby="warningsHeading">
-            <h2 id="warningsHeading">Warnings</h2>
-
-            <ul
-                id="warnings"
-                aria-live="polite"
-            >
-                <li>No warnings.</li>
-            </ul>
+            <aside aria-labelledby="warningsHeading">
+                <h2 id="warningsHeading">Warnings</h2>
+                <div id="warnings" aria-live="polite">
+                    <p>No warnings.</p>
+                </div>
+            </aside>
         </section>
     </main>
 
     <script type="module" src="/src/main.js"></script>
-
 </body>
 </html>
