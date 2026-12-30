@@ -37,3 +37,5 @@ Serve (no external dependencies):
 ```
 python3 server.py
 ```
+
+The security and privacy only comes from `server.py` and a modern browser.

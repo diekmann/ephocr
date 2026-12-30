@@ -35,6 +35,19 @@ function updateElapsedTime() {
     elapsedTime.textContent = `Elapsed: ${[hours, minutes, secs].map(n => String(n).padStart(2, "0")).join(":")}`;
 }
 
+const copyTextButton = document.getElementById("copyText");
+copyTextButton.addEventListener("click", async () => {
+    try {
+        await navigator.clipboard.writeText(output.textContent);
+        copyTextButton.textContent = "Copied!";
+        setTimeout(() => copyTextButton.textContent = "Copy text", 1500);
+    } catch (error) {
+        console.error("Could not copy text:", error);
+        copyTextButton.textContent = "Copy failed";
+        setTimeout(() => copyTextButton.textContent = "Copy text", 1500);
+    }
+});
+
 /** @type {Awaited<ReturnType<typeof PaddleOCR.create>> | null} */
 let ocr = null;
 
