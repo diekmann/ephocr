@@ -7,6 +7,7 @@ import ortWasm from "./ort/ort-wasm-simd-threaded.wasm?url";
 
 console.log("check wasm multithreading all ready", "WASM:", typeof WebAssembly !== "undefined", "| SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined", "| crossOriginIsolated:", crossOriginIsolated, "| Atomics:", typeof Atomics !== "undefined", "| Hardware threads:", navigator.hardwareConcurrency);
 console.log("mupdf ready:", Object.keys(mupdf))
+console.info("OCR runtime:", await ocr.getInitializationSummary());
 
 const CONFIG = Object.freeze({
     renderScale: 2, // TODO: pix instead of DPI
@@ -78,14 +79,14 @@ async function initializeOCR() {
     try {
         ocr = await PaddleOCR.create({
             lang: "en",
-            worker: true,
+            worker: true, // TODO: On my test doc, in chrome (not on FF), it seems to hang at page 11 with workers!
             textDetectionModelName: CONFIG.textDetectionModelName,
             textDetectionModelAsset: { url: CONFIG.textDetectionModelUrl },
             textRecognitionModelName: CONFIG.textRecognitionModelName,
             textRecognitionModelAsset: { url: CONFIG.textRecognitionModelUrl },
             ortOptions: {
-                backend: "wasm",
-                numThreads: 0,
+                backend: "wasm", // TODO: test webgpu on chrome
+                numThreads: 0, // TODO: set to default of auto-select '0'  (with 1 worker, it works in chrome.)
                 wasmPaths: {
                     mjs: new URL(ortMjs, window.location.href).href,
                     wasm: new URL(ortWasm, window.location.href).href
@@ -119,7 +120,23 @@ function renderPage(page) {
 }
 
 async function processPage(image, pageNumber, filename) {
+    const started = performance.now();
+
+    console.info(`[OCR] Page ${pageNumber}: inference started`, {
+        imageSize: image.size,
+        imageType: image.type
+    });
+
+    setStatus(`OCR inference: page ${pageNumber}...`);
+
     const [result] = await ocr.predict(image);
+
+    const elapsed = ((performance.now() - started) / 1000).toFixed(2);
+
+    console.info(`[OCR] Page ${pageNumber}: inference completed`, {
+        elapsedSeconds: elapsed,
+        items: result.items.length
+    });
 
     appendOutput(`\n\n========== PAGE ${pageNumber} ==========\n\n`);
 
@@ -172,8 +189,14 @@ async function processPDF(file) {
             setStatus(`Processing page ${pageNumber} of ${pageCount}...`);
 
             try {
+                const renderStarted = performance.now();
                 page = pdfDocument.loadPage(index);
+                console.info(`[PDF] Page ${pageNumber}: rendering started`);
                 const image = renderPage(page);
+                console.info(`[PDF] Page ${pageNumber}: rendering completed`, {
+                    elapsedMs: Math.round(performance.now() - renderStarted),
+                    imageSize: image.size
+                });
                 await processPage(image, pageNumber, file.name);
             } finally {
                 page?.destroy();
