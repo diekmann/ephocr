@@ -20,13 +20,10 @@ RUN mkdir -p public/models \
     && curl --fail --show-error --output-dir ./public/models -O https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar \
     && curl --fail --show-error --output-dir ./public/models -O https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar
 
-# Copy ONNX Runtime WASM files.
-RUN mkdir -p src/ort \
-    && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs src/ort/ \
-    && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm src/ort/
-
 # Bundle
 RUN npm run build
+# Hack: Copy ONNX Runtime WASM files. directl into dist (which means node run dev doesn't work)
+RUN cp node_modules/onnxruntime-web/dist/ort-wasm* dist/assets/
 
 
 # Absolutely nothing except dist gets exported.

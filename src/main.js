@@ -1,9 +1,6 @@
 import { PaddleOCR } from "@paddleocr/paddleocr-js";
 import * as mupdf from "mupdf";
 
-import ortMjs from "./ort/ort-wasm-simd-threaded.mjs?url";
-import ortWasm from "./ort/ort-wasm-simd-threaded.wasm?url";
-
 
 console.log("check wasm multithreading all ready", "WASM:", typeof WebAssembly !== "undefined", "| SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined", "| crossOriginIsolated:", crossOriginIsolated, "| Atomics:", typeof Atomics !== "undefined", "| Hardware threads:", navigator.hardwareConcurrency);
 console.log("mupdf ready:", Object.keys(mupdf))
@@ -86,10 +83,15 @@ async function initializeOCR() {
             ortOptions: {
                 backend: "wasm", // TODO: test webgpu on chrome
                 numThreads: 0, // TODO: set to default of auto-select '0'  (with 1 worker, it works in chrome.)
-                wasmPaths: {
-                    mjs: new URL(ortMjs, window.location.href).href,
-                    wasm: new URL(ortWasm, window.location.href).href
-                }
+                // Hard-linked for auto-bundling, but this does not allow padde to auto-select the correct wasm
+                //  $ cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm} src/ort/
+                //  import ortMjs from "./ort/ort-wasm-simd-threaded.mjs?url";
+                //  import ortWasm from "./ort/ort-wasm-simd-threaded.wasm?url";
+                //wasmPaths: {
+                //    mjs: new URL(ortMjs, window.location.href).href,
+                //    wasm: new URL(ortWasm, window.location.href).href
+                //}
+                wasmPaths: "/assets/"
             }
         });
         console.info("OCR runtime:", await ocr.getInitializationSummary());
