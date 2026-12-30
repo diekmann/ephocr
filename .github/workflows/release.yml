@@ -1,0 +1,106 @@
+name: Publish Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build release package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build Docker image
+        run: docker build -f Dockerfile.build -t ephyocr:release .
+
+      - name: Extract application from Docker image
+        run: |
+          set -euo pipefail
+
+          CONTAINER=$(docker create --security-opt no-new-privileges ephyocr:release)
+
+          mkdir -p release
+
+          # The final stage is `FROM scratch` and contains only /dist.
+          docker cp "$CONTAINER:/dist" release/dist
+
+          docker rm "$CONTAINER"
+
+          # server.py is not part of the image; take it from the same commit.
+          cp server.py release/
+
+          test -f release/dist/index.html
+          test -f release/server.py
+
+      - name: Package release
+        run: |
+          set -euo pipefail
+          cd release
+          zip -r -y "$GITHUB_WORKSPACE/ephyocr.zip" .
+          cd "$GITHUB_WORKSPACE"
+          sha256sum ephyocr.zip > ephyocr.zip.sha256
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: |
+            ephyocr.zip
+            ephyocr.zip.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    needs: build
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v7
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Verify release package
+        run: |
+          set -Eeuo pipefail
+          cd release-assets
+          sha256sum --check ephyocr.zip.sha256
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: release-${{ github.run_number }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -Eeuo pipefail
+          # Idempotent re-runs: replace the release from a previous attempt.
+          gh release delete "$RELEASE_TAG" --yes --cleanup-tag || true
+          # --target pins the new tag to the exact commit that was built,
+          # even if main has moved on since the push.
+          gh release create "$RELEASE_TAG" \
+            --target "$GITHUB_SHA" \
+            --generate-notes \
+            release-assets/ephyocr.zip release-assets/ephyocr.zip.sha256
