@@ -165,6 +165,10 @@ async function processPDF(file) {
     pdfInput.disabled = true;
 
     try {
+        startTime = performance.now();
+        updateElapsedTime();
+        elapsedTimer = setInterval(updateElapsedTime, 1000);
+
         output.replaceChildren();
         clearWarnings();
 
@@ -220,6 +224,9 @@ async function processPDF(file) {
         appendOutput(`\n\nERROR: ${error.message}`);
 
     } finally {
+        clearInterval(elapsedTimer);
+        updateElapsedTime();
+
         pdfDocument?.destroy();
         runButton.disabled = !ocr || !pdfInput.files.length;
         pdfInput.disabled = false;
@@ -255,5 +262,18 @@ runButton.addEventListener("click", async () => {
 
     await processPDF(file);
 });
+
+const elapsedTime = document.getElementById("elapsedTime");
+let startTime = 0;
+let elapsedTimer = null;
+
+function updateElapsedTime() {
+    const seconds = Math.floor((performance.now() - startTime) / 1000);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    elapsedTime.textContent = `Elapsed: ${[hours, minutes, secs].map(n => String(n).padStart(2, "0")).join(":")}`;
+}
 
 initializeOCR();

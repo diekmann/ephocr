@@ -18,8 +18,11 @@ class Handler(SimpleHTTPRequestHandler):
             "base-uri 'none'; "
             "form-action 'none'; "
             "frame-ancestors 'none'; "
-            "media-src 'none'"
+            "media-src 'none'; "
+            "sandbox allow-scripts allow-same-origin"
         )
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=()")
+        self.send_header("X-Content-Type-Options", "nosniff")
         super().end_headers()
 
 if __name__ == "__main__":
