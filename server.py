@@ -1,6 +1,11 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 
+# TODO: likely unneeded
+import mimetypes
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("application/wasm", ".wasm")
+
 class Handler(SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
@@ -21,8 +26,9 @@ class Handler(SimpleHTTPRequestHandler):
             "media-src 'none'; "
             "sandbox allow-scripts allow-same-origin"
         )
-        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=()")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), display-capture=(), clipboard-read=(), payment=()")
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-DNS-Prefetch-Control", "off")
         super().end_headers()
 
 if __name__ == "__main__":

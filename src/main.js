@@ -21,6 +21,20 @@ const progressText = document.getElementById("progressText");
 const output = document.getElementById("output");
 const warnings = document.getElementById("warnings");
 
+
+
+const elapsedTime = document.getElementById("elapsedTime");
+let startTime = 0;
+let elapsedTimer = null;
+function updateElapsedTime() {
+    const seconds = Math.floor((performance.now() - startTime) / 1000);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    elapsedTime.textContent = `Elapsed: ${[hours, minutes, secs].map(n => String(n).padStart(2, "0")).join(":")}`;
+}
+
 /** @type {Awaited<ReturnType<typeof PaddleOCR.create>> | null} */
 let ocr = null;
 
@@ -262,18 +276,5 @@ runButton.addEventListener("click", async () => {
 
     await processPDF(file);
 });
-
-const elapsedTime = document.getElementById("elapsedTime");
-let startTime = 0;
-let elapsedTimer = null;
-
-function updateElapsedTime() {
-    const seconds = Math.floor((performance.now() - startTime) / 1000);
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-
-    elapsedTime.textContent = `Elapsed: ${[hours, minutes, secs].map(n => String(n).padStart(2, "0")).join(":")}`;
-}
 
 initializeOCR();
