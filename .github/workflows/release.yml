@@ -33,14 +33,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          CONTAINER=$(docker create --security-opt no-new-privileges ephyocr:release)
-
-          mkdir -p release
-
-          # The final stage is `FROM scratch` and contains only /dist.
-          docker cp "$CONTAINER:/dist" release/dist
-
-          docker rm "$CONTAINER"
+          docker build -f Dockerfile.build --output type=local,dest=release .
 
           # server.py is not part of the image; take it from the same commit.
           cp server.py release/
