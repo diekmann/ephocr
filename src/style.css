@@ -1,0 +1,69 @@
+:root {
+    font-family: system-ui, sans-serif;
+    color: #222;
+    background: #f7f7f7;
+}
+
+body {
+    margin: 0;
+    padding: 2rem;
+}
+
+main {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+section {
+    margin-block: 2rem;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+progress {
+    width: 100%;
+    height: 1.25rem;
+}
+
+pre {
+    box-sizing: border-box;
+    width: 100%;
+    height: 400px;
+    overflow: auto;
+    padding: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: white;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#warnings {
+    max-height: 300px;
+    overflow-y: auto;
+    padding: 1rem 2rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: white;
+}
+
+#warnings li {
+    margin-bottom: 1rem;
+}
+
+#progressText {
+    font-variant-numeric: tabular-nums;
+}
