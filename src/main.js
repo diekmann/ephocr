@@ -7,7 +7,6 @@ import ortWasm from "./ort/ort-wasm-simd-threaded.wasm?url";
 
 console.log("check wasm multithreading all ready", "WASM:", typeof WebAssembly !== "undefined", "| SharedArrayBuffer:", typeof SharedArrayBuffer !== "undefined", "| crossOriginIsolated:", crossOriginIsolated, "| Atomics:", typeof Atomics !== "undefined", "| Hardware threads:", navigator.hardwareConcurrency);
 console.log("mupdf ready:", Object.keys(mupdf))
-console.info("OCR runtime:", await ocr.getInitializationSummary());
 
 const CONFIG = Object.freeze({
     renderScale: 2, // TODO: pix instead of DPI
@@ -93,6 +92,7 @@ async function initializeOCR() {
                 }
             }
         });
+        console.info("OCR runtime:", await ocr.getInitializationSummary());
 
         runButton.disabled = !pdfInput.files.length;
         setStatus("Ready. Select a PDF document.");
