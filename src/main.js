@@ -8,10 +8,6 @@ console.log("mupdf ready:", Object.keys(mupdf))
 const CONFIG = Object.freeze({
     renderScale: 2, // TODO: pix instead of DPI
     confidenceThreshold: 0.80,
-    textDetectionModelName: "PP-OCRv6_small_det",
-    textRecognitionModelName: "PP-OCRv6_small_rec",
-    textDetectionModelUrl: "/models/PP-OCRv6_small_det_onnx_infer.tar",
-    textRecognitionModelUrl: "/models/PP-OCRv6_small_rec_onnx_infer.tar"
 });
 
 const pdfInput = document.getElementById("pdfInput");
@@ -101,12 +97,12 @@ async function initializeOCR() {
 
     try {
         ocr = await PaddleOCR.create({
-            lang: "en",
-            worker: true, // TODO: On my test doc, in chrome (not on FF), it seems to hang at page 11 with workers!
-            textDetectionModelName: CONFIG.textDetectionModelName,
-            textDetectionModelAsset: { url: CONFIG.textDetectionModelUrl },
-            textRecognitionModelName: CONFIG.textRecognitionModelName,
-            textRecognitionModelAsset: { url: CONFIG.textRecognitionModelUrl },
+            worker: true,
+            //lang: "en", not need for PP-OCRv6_small
+            textDetectionModelName: "PP-OCRv6_small_det",
+            textDetectionModelAsset: { url: "/models/PP-OCRv6_small_det_onnx_infer.tar" },
+            textRecognitionModelName: "PP-OCRv6_small_rec",
+            textRecognitionModelAsset: { url: "/models/PP-OCRv6_small_rec_onnx_infer.tar" },
             ortOptions: {
                 backend: "webgpu",
                 numThreads: 0, // note: on backend wasm in chome (not of firefox) with anything numThreads != 1 it did hang on MOP thesis page 11.
