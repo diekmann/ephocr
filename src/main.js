@@ -6,7 +6,7 @@ console.log("check wasm multithreading all ready", "WASM:", typeof WebAssembly !
 console.log("mupdf ready:", Object.keys(mupdf))
 
 const CONFIG = Object.freeze({
-    renderScale: 2, // TODO: pix instead of DPI
+    rasterizeImageWidth: 640, // pixel
     confidenceThreshold: 0.80,
 });
 
@@ -134,9 +134,10 @@ async function initializeOCR() {
  * @returns {Blob}
  */
 function renderPage(page) {
-    const matrix = mupdf.Matrix.scale(CONFIG.renderScale, CONFIG.renderScale);
-    const pixmap = page.toPixmap(matrix, mupdf.ColorSpace.DeviceRGB, false, true);
-
+    const bounds = page.getBounds();
+    const pageWidth = bounds[2] - bounds[0];
+    const zoom = Number(CONFIG.rasterizeImageWidth) / pageWidth;
+    const pixmap = page.toPixmap([zoom, 0, 0, zoom, 0, 0], mupdf.ColorSpace.DeviceRGB);
     try {
         return new Blob([pixmap.asPNG()], { type: "image/png" });
     } finally {
